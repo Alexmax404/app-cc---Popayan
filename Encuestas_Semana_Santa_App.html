@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Encuestas Semana Santa 2026 – Popayán</title>
+<link rel="icon" href="data:,">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fraunces:wght@300;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/pyodide/v0.25.1/full/pyodide.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #F5F2EC;
+    --surface: #FDFCF8;
+    --border: #D8D2C4;
+    --text: #1A1714;
+    --muted: #6B655A;
+    --accent: #1F3864;
+    --accent-light: #E8EDF5;
+    --green: #375623;
+    --green-light: #E2EFDA;
+    --red: #C00000;
+    --red-light: #FCE4D6;
+    --gold: #B8860B;
+  }
+
+  body {
+    font-family: 'DM Mono', monospace;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 3rem 1.5rem;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 3rem;
+  }
+
+  .escudo {
+    font-size: 2.5rem;
+    margin-bottom: 1rem;
+    display: block;
+  }
+
+  h1 {
+    font-family: 'Fraunces', serif;
+    font-weight: 600;
+    font-size: 1.6rem;
+    color: var(--accent);
+    letter-spacing: -0.02em;
+    line-height: 1.25;
+  }
+
+  .subtitle {
+    font-size: 0.72rem;
+    color: var(--muted);
+    margin-top: 0.4rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 2rem;
+    width: 100%;
+    max-width: 560px;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+  }
+
+  .drop-zone {
+    border: 2px dashed var(--border);
+    border-radius: 12px;
+    padding: 2.5rem 1.5rem;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    position: relative;
+    background: var(--bg);
+  }
+
+  .drop-zone:hover, .drop-zone.dragover {
+    border-color: var(--accent);
+    background: var(--accent-light);
+  }
+
+  .drop-zone.has-file {
+    border-color: var(--green);
+    background: var(--green-light);
+  }
+
+  .drop-icon {
+    font-size: 2.5rem;
+    margin-bottom: 0.75rem;
+    display: block;
+  }
+
+  .drop-label {
+    font-size: 0.85rem;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  .drop-label strong {
+    color: var(--accent);
+    font-weight: 500;
+  }
+
+  .file-info {
+    display: none;
+    align-items: center;
+    gap: 0.75rem;
+    font-size: 0.82rem;
+  }
+
+  .file-info.visible { display: flex; }
+
+  .file-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: var(--green);
+    flex-shrink: 0;
+  }
+
+  .file-name {
+    color: var(--green);
+    font-weight: 500;
+    word-break: break-all;
+  }
+
+  input[type="file"] {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+    width: 100%;
+    height: 100%;
+  }
+
+  .divider {
+    height: 1px;
+    background: var(--border);
+    margin: 1.5rem 0;
+  }
+
+  .stats-grid {
+    display: none;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.75rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .stats-grid.visible { display: grid; }
+
+  .stat {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0.75rem;
+    text-align: center;
+  }
+
+  .stat-num {
+    font-family: 'Fraunces', serif;
+    font-size: 1.5rem;
+    font-weight: 600;
+    display: block;
+    line-height: 1;
+  }
+
+  .stat-num.total { color: var(--accent); }
+  .stat-num.con { color: var(--green); }
+  .stat-num.sin { color: var(--red); }
+
+  .stat-label {
+    font-size: 0.68rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-top: 0.3rem;
+    display: block;
+  }
+
+  .btn {
+    width: 100%;
+    padding: 0.85rem 1.5rem;
+    border: none;
+    border-radius: 10px;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.85rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    letter-spacing: 0.02em;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: white;
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background: #162850;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 14px rgba(31,56,100,0.3);
+  }
+
+  .btn-primary:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  .btn-secondary {
+    background: var(--green);
+    color: white;
+    display: none;
+    margin-top: 0.75rem;
+  }
+
+  .btn-secondary:hover {
+    background: var(--green);
+    filter: brightness(1.1);
+    transform: translateY(-1px);
+  }
+
+  .btn-secondary.visible { display: block; }
+
+  .log-box {
+    margin-top: 1.25rem;
+    background: var(--text);
+    border-radius: 10px;
+    padding: 1rem 1.25rem;
+    font-size: 0.75rem;
+    line-height: 1.8;
+    color: #A0B0C0;
+    min-height: 60px;
+    display: none;
+    max-height: 180px;
+    overflow-y: auto;
+  }
+
+  .log-box.visible { display: block; }
+
+  .log-line { display: block; }
+  .log-ok { color: #7EC8A0; }
+  .log-err { color: #F08080; }
+  .log-info { color: #80B8F0; }
+
+  .progress-bar {
+    height: 3px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+    margin-top: 1rem;
+    display: none;
+  }
+
+  .progress-bar.visible { display: block; }
+
+  .progress-fill {
+    height: 100%;
+    background: var(--accent);
+    width: 0%;
+    transition: width 0.3s ease;
+    border-radius: 2px;
+  }
+
+  .progress-fill.animated {
+    animation: pulse-bar 1.5s ease-in-out infinite;
+  }
+
+  @keyframes pulse-bar {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+  }
+
+  footer {
+    margin-top: 2.5rem;
+    font-size: 0.68rem;
+    color: var(--muted);
+    text-align: center;
+    letter-spacing: 0.04em;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <span class="escudo">🏛️</span>
+  <h1>Encuestas Semana Santa 2026<br>Popayán</h1>
+  <p class="subtitle">Conversor CSV → Excel · Camara de comercio de Popayán</p>
+</header>
+
+<div class="card">
+  <div class="drop-zone" id="dropZone">
+    <input type="file" id="fileInput" accept=".csv">
+    <span class="drop-icon" id="dropIcon">📂</span>
+    <div class="drop-label" id="dropLabel">
+      <strong>Arrastra tu CSV aquí</strong><br>
+      o haz clic para seleccionar el archivo
+    </div>
+    <div class="file-info" id="fileInfo">
+      <div class="file-dot"></div>
+      <span class="file-name" id="fileName"></span>
+    </div>
+  </div>
+
+  <div class="progress-bar" id="progressBar">
+    <div class="progress-fill" id="progressFill"></div>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="stats-grid" id="statsGrid">
+    <div class="stat">
+      <span class="stat-num total" id="statTotal">—</span>
+      <span class="stat-label">Total</span>
+    </div>
+    <div class="stat">
+      <span class="stat-num con" id="statCon">—</span>
+      <span class="stat-label">Con folio</span>
+    </div>
+    <div class="stat">
+      <span class="stat-num sin" id="statSin">—</span>
+      <span class="stat-label">Sin folio</span>
+    </div>
+  </div>
+
+  <button class="btn btn-primary" id="btnConvert" disabled>
+    Cargar entorno Python…
+  </button>
+
+  <button class="btn btn-secondary" id="btnDownload">
+    ⬇ Descargar Excel
+  </button>
+
+  <div class="log-box" id="logBox"></div>
+</div>
+
+<footer>
+  Procesamiento 100% local · Sin conexión a servidores externos
+</footer>
+
+<script>
+let pyodide = null;
+let csvContent = null;
+let excelBytes = null;
+
+const dropZone = document.getElementById('dropZone');
+const fileInput = document.getElementById('fileInput');
+const dropIcon = document.getElementById('dropIcon');
+const dropLabel = document.getElementById('dropLabel');
+const fileInfo = document.getElementById('fileInfo');
+const fileName = document.getElementById('fileName');
+const btnConvert = document.getElementById('btnConvert');
+const btnDownload = document.getElementById('btnDownload');
+const logBox = document.getElementById('logBox');
+const progressBar = document.getElementById('progressBar');
+const progressFill = document.getElementById('progressFill');
+const statsGrid = document.getElementById('statsGrid');
+
+function log(msg, type = 'info') {
+  logBox.classList.add('visible');
+  const span = document.createElement('span');
+  span.className = 'log-line log-' + type;
+  span.textContent = '› ' + msg;
+  logBox.appendChild(span);
+  logBox.scrollTop = logBox.scrollHeight;
+}
+
+function setProgress(pct, animated = false) {
+  progressBar.classList.add('visible');
+  progressFill.style.width = pct + '%';
+  if (animated) progressFill.classList.add('animated');
+  else progressFill.classList.remove('animated');
+}
+
+async function initPyodide() {
+  try {
+    log('Iniciando entorno Python (primera vez puede tardar ~20s)…', 'info');
+    setProgress(10, true);
+    pyodide = await loadPyodide();
+    setProgress(35, true);
+
+    log('Cargando pandas y gestor de paquetes…', 'info');
+    await pyodide.loadPackage(['pandas', 'micropip']);
+    setProgress(60, true);
+
+    log('Instalando openpyxl…', 'info');
+    await pyodide.runPythonAsync(`
+import micropip
+await micropip.install('openpyxl')
+`);
+
+    setProgress(80);
+    log('Entorno listo ✓', 'ok');
+    setProgress(100);
+    setTimeout(() => progressBar.classList.remove('visible'), 800);
+
+    btnConvert.textContent = 'Convertir a Excel';
+    if (csvContent) btnConvert.disabled = false;
+  } catch (err) {
+    log('No se pudo iniciar Python: ' + err.message, 'err');
+    console.error(err);
+    progressBar.classList.remove('visible');
+    btnConvert.textContent = 'Error cargando entorno';
+    btnConvert.disabled = true;
+  }
+}
+
+fileInput.addEventListener('change', e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  handleFile(file);
+});
+
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragover'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropZone.classList.remove('dragover');
+  const file = e.dataTransfer.files[0];
+  if (file && file.name.endsWith('.csv')) handleFile(file);
+  else log('Por favor selecciona un archivo .csv', 'err');
+});
+
+function handleFile(file) {
+  dropZone.classList.add('has-file');
+  dropIcon.textContent = '📄';
+  dropLabel.style.display = 'none';
+  fileInfo.classList.add('visible');
+  fileName.textContent = file.name;
+
+  const reader = new FileReader();
+  reader.onload = e => {
+    csvContent = e.target.result;
+    if (pyodide) btnConvert.disabled = false;
+  };
+  reader.readAsText(file, 'utf-8');
+  log('Archivo cargado: ' + file.name, 'ok');
+}
+
+btnConvert.addEventListener('click', async () => {
+  if (!csvContent || !pyodide) return;
+  btnConvert.disabled = true;
+  btnDownload.classList.remove('visible');
+  excelBytes = null;
+  log('Procesando encuestas…', 'info');
+  setProgress(20, true);
+
+  try {
+    pyodide.globals.set('csv_content', csvContent);
+
+    const code = `
+import pandas as pd
+from openpyxl import Workbook
+from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
+from openpyxl.utils import get_column_letter
+import io
+
+df = pd.read_csv(io.StringIO(csv_content))
+df.columns = [c.replace('\\t', '').strip() for c in df.columns]
+
+COL_FOLIO = 'Digitalizar número de encuesta'
+
+def tiene_folio(val):
+    if pd.isna(val): return False
+    s = str(val).strip()
+    return s != '' and s.lower() != 'no aplica'
+
+df['_tiene_folio'] = df[COL_FOLIO].apply(tiene_folio)
+
+COLUMNAS = [
+    ('ID Respuesta',         'ID Respuesta',    8),
+    ('Fecha',                'Fecha',           12),
+    ('Encuestador',          'Encuestador',     28),
+    (COL_FOLIO,              'N° Folio',        12),
+    ('¿Qué atractivos turísticos visitó durante su estadía en la ciudad de Popayán?',
+     'P1. Atractivos visitados',                38),
+    ('Califique su experiencia en los siguientes atractivos turísticos de la ciudad de Popayán, siendo 5: Excelente, 4: Bueno, 3: Regular, 2: Malo, 1: Muy malo',
+     'P2. Experiencia en atractivos (1–5)',      42),
+    ('Califique según su criterio el estado de conservación de los sitios Turísticos en la ciudad de Popayán, siendo 5: Excelente, 4: Bueno, 3: Regular, 2: Malo, 1: Muy malo',
+     'P3. Conservación de sitios (1–5)',         42),
+    ('Califique su experiencia en servicio al cliente en la ciudad de Popayán, siendo 5: Excelente, 4: Bueno, 3: Regular, 2: Malo, 1: Muy malo',
+     'P4. Servicio al cliente (1–5)',            42),
+    ('SUGERENCIAS',          'P5. Sugerencias', 50),
+]
+
+def find_col(df, target):
+    for c in df.columns:
+        if c == target or target in c:
+            return c
+    return None
+
+AZUL_HEADER  = '1F3864'
+VERDE_CLARO  = 'E2EFDA'
+VERDE_OSCURO = '375623'
+ROJO_CLARO   = 'FCE4D6'
+ROJO_OSCURO  = 'C00000'
+BLANCO       = 'FFFFFF'
+GRIS_TITULO  = 'D6DCE4'
+
+def borde():
+    s = Side(style='thin', color='BFBFBF')
+    return Border(left=s, right=s, top=s, bottom=s)
+
+wb = Workbook()
+
+def make_sheet(ws, df_s, title_text, hdr_color, titulo_tipo):
+    ws.sheet_view.showGridLines = False
+    ws.merge_cells(f'A1:{get_column_letter(len(COLUMNAS))}1')
+    tc = ws['A1']
+    tc.value = title_text
+    tc.font = Font(bold=True, size=13, color=BLANCO, name='Arial')
+    tc.fill = PatternFill('solid', fgColor=hdr_color)
+    tc.alignment = Alignment(horizontal='center', vertical='center')
+    ws.row_dimensions[1].height = 26
+    header_row = 2
+    if titulo_tipo == 'all':
+        ws.merge_cells(f'A2:{get_column_letter(len(COLUMNAS))}2')
+        lc = ws['A2']
+        n_con = df['_tiene_folio'].sum()
+        n_sin = len(df) - n_con
+        lc.value = f'Verde = Con número de folio ({n_con})     Rojo = Sin número de folio ({n_sin})     Total: {len(df)}'
+        lc.font = Font(italic=True, size=10, name='Arial', color='404040')
+        lc.fill = PatternFill('solid', fgColor=GRIS_TITULO)
+        lc.alignment = Alignment(horizontal='center', vertical='center')
+        ws.row_dimensions[2].height = 16
+        header_row = 3
+    for ci, (_, label, _) in enumerate(COLUMNAS, 1):
+        c = ws.cell(row=header_row, column=ci, value=label)
+        c.font = Font(bold=True, size=10, color=BLANCO, name='Arial')
+        c.fill = PatternFill('solid', fgColor=hdr_color)
+        c.alignment = Alignment(horizontal='center', vertical='center', wrap_text=True)
+        c.border = borde()
+    ws.row_dimensions[header_row].height = 42
+    for ci, (_, _, w) in enumerate(COLUMNAS, 1):
+        ws.column_dimensions[get_column_letter(ci)].width = w
+    data_start = header_row + 1
+    for ri, row in df_s.iterrows():
+        excel_row = ri + data_start
+        tiene = row.get('_tiene_folio', True)
+        bg = (VERDE_CLARO if ri % 2 == 0 else 'EBF5E1') if titulo_tipo != 'sin' else (ROJO_CLARO if ri % 2 == 0 else 'FFF0EE')
+        if titulo_tipo == 'all':
+            bg = (VERDE_CLARO if tiene else ROJO_CLARO) if ri % 2 == 0 else ('EBF5E1' if tiene else 'FFF0EE')
+        for ci, (csv_col, label, _) in enumerate(COLUMNAS, 1):
+            real_col = find_col(df_s, csv_col)
+            raw = row[real_col] if real_col else ''
+            val = '' if pd.isna(raw) else str(raw).strip()
+            if label == 'N° Folio' and val in ('', 'nan'): val = '—'
+            c = ws.cell(row=excel_row, column=ci, value=val)
+            c.font = Font(name='Arial', size=9, bold=(label == 'N° Folio'))
+            c.fill = PatternFill('solid', fgColor=bg)
+            c.alignment = Alignment(
+                horizontal='center' if ci <= 4 else 'left',
+                vertical='top', wrap_text=True)
+            c.border = borde()
+        ws.row_dimensions[excel_row].height = 14
+        if titulo_tipo == 'all':
+            c4 = ws.cell(row=excel_row, column=4)
+            c4.font = Font(name='Arial', size=9, bold=True,
+                           color=VERDE_OSCURO if tiene else ROJO_OSCURO)
+    ws.freeze_panes = f'A{data_start}'
+
+ws_all = wb.active
+ws_all.title = 'Todas las encuestas'
+make_sheet(ws_all, df.reset_index(drop=True),
+           f'ENCUESTA SATISFACCIÓN DE TURISTAS – SEMANA SANTA 2026  |  Popayán',
+           AZUL_HEADER, 'all')
+
+df_sf = df[~df['_tiene_folio']].reset_index(drop=True)
+ws2 = wb.create_sheet('Sin folio')
+make_sheet(ws2, df_sf,
+           f'ENCUESTAS SIN NÚMERO DE FOLIO  ({len(df_sf)} registros de {len(df)} totales)',
+           ROJO_OSCURO, 'sin')
+
+df_cf = df[df['_tiene_folio']].reset_index(drop=True)
+ws3 = wb.create_sheet('Con folio')
+make_sheet(ws3, df_cf,
+           f'ENCUESTAS CON NÚMERO DE FOLIO  ({len(df_cf)} registros de {len(df)} totales)',
+           VERDE_OSCURO, 'con')
+
+buf = io.BytesIO()
+wb.save(buf)
+result_bytes = buf.getvalue()
+stats = {"total": len(df), "con": int(df['_tiene_folio'].sum()), "sin": int((~df['_tiene_folio']).sum())}
+(result_bytes, stats)
+`;
+
+    setProgress(60, true);
+    const result = await pyodide.runPythonAsync(code);
+    const [pyBytes, pyStats] = result.toJs();
+    const stats = pyStats instanceof Map ? pyStats : new Map(Object.entries(pyStats));
+
+    excelBytes = pyBytes;
+    setProgress(100);
+
+    document.getElementById('statTotal').textContent = stats.get('total');
+    document.getElementById('statCon').textContent = stats.get('con');
+    document.getElementById('statSin').textContent = stats.get('sin');
+    statsGrid.classList.add('visible');
+
+    log(`Total: ${stats.get('total')} encuestas procesadas`, 'ok');
+    log(`Con folio: ${stats.get('con')} · Sin folio: ${stats.get('sin')}`, 'ok');
+    log('Excel generado ✓  Haz clic en Descargar', 'ok');
+
+    btnDownload.classList.add('visible');
+  } catch(err) {
+    log('Error: ' + err.message, 'err');
+    console.error(err);
+  }
+
+  btnConvert.disabled = false;
+  setTimeout(() => progressBar.classList.remove('visible'), 1000);
+});
+
+btnDownload.addEventListener('click', () => {
+  if (!excelBytes) return;
+  const blob = new Blob([excelBytes], {
+    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+  });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'Encuestas_Semana_Santa_2026.xlsx';
+  a.click();
+  URL.revokeObjectURL(url);
+  log('Descarga iniciada ✓', 'ok');
+});
+
+initPyodide();
+</script>
+</body>
+</html>
